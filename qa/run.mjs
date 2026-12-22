@@ -19,7 +19,7 @@ const check = (name, ok, detail = "") => results.push({ name, ok: !!ok, detail: 
 const firstClose = async (q) => { if (await q.locator("#howto[open]").count()) await q.click("#howto-ok"); if (await q.evaluate(() => !!(window.Core && Core.coach && Core.coach.active()))) { await q.evaluate(() => { Core.coach.leave(); scrollTo(0, 0); }); await q.waitForTimeout(100); } }; // はじめての練習の吹き出しをやめてホームへ（sync-template の migrateFirstQa が足した）
 const G = createRequire(import.meta.url)(path.join(root, "data.js"));
 
-const PINS = "kwyear:1:1.3,c5calm:0:16:hrrhrhrrrrhrrrkkhhhhhkhhh:0,yokostop:0:3.2.0,kwbun:0:0.3.1,kwmeiji:0:0.1.3,c7mix:2:34:hhhhhkrhrrhhrhhhkkkrhhrhhhhrhkhhrhhhrhhrrrhrhkhrh:e2,itoi272:1:2.1.3,nokori:2:0.2.1;kazashimo:0:0.3,c5calm:2:17:hhhkkrkhrrhhkkhkhhhhhhhhh:0,c6strong:2:15:hhrhhrhkhrhhrhhhhhhrhrhhrhrhrhhhhhrk:n2,yokostop:1:0.1.3,itoi10:0:2.0.3,kwmeiji:2:0.1.2,c7strong:0:26:hkkhhhrrrrrrrrkrhrkrkkkkrhhrrhhhhrrhkhhhhrrhhhrhh:n2,hadaka:0:2.3.0;kurawhy:0:0.1,c5weak:1:16:hhhrrhhhrhhrhrrhhhrrrrrrh:e1,c6strong:2:26:hhhrhhhhrhhhhrhhrhrhhkhhrhhhhhrrhkkh:e2,c6mix:2:8:hhhhhhrrhhhhkrkhhhrrrrrrhrrkhhrhhhhr:0,itoi10:0:0.2.1,c7strong:0:44:khrhkhhhrhrhhkhrkhhrrrrrrrrrrhhrhhrkhhhhrhhhhkrhh:s2,hadaka:1:0.1.2,c7mix:2:29:hrhrrhhhrhhrrkhrhhhrrrhkrhrkhhrrhhhhhhrhhhrhhrhhk:w2";
+const PINS = "kwyear:1:1.3,c5calm:0:16:hrrhrhrrrrhrrrkkhhhhhkhhh:0,yokostop:0:3.2.0,kwbun:0:0.3.1,kwmeiji:0:0.1.3,c7mix:2:34:hhhhhkrhrrhhrhhhkkkrhhrhhhhrhkhhrhhhrhhrrrhrhkhrh:e2,itoi272:1:2.1.3,nokori:2:0.2.1;kazashimo:0:0.3,c5calm:2:17:hhhkkrkhrrhhkkhkhhhhhhhhh:0,c6strong:2:15:hhrhhrhkhrhhrhhhhhhrhrhhrhrhrhhhhhrk:n2,yokostop:1:0.1.3,itoi10:0:2.0.3,kwmeiji:2:0.1.2,c7strong:0:26:hkkhhhrrrrrrrrkrhrkrkkkkrhhrrhhhhrrhkhhhhrrhhhrhh:n2,hadaka:0:2.3.0;k5weak:0:15:rkhhrhkhhhhhhhhhhhhrrhhkk:n1,c5weak:0:15:rhhkrrhhrkhhkrhhrhkhhhhhk:s1,c6strong:1:13:rhhkrhhhhhhkhhrhhrrrhhhrrrrrrrhhhkhr:w2,yokostop:2:2.0.1,c7mix:2:43:rhhhrrkhhrhrhrkhkhrhhhkrrhrhrrrrrrrkhhhhrhhhhhhhk:s2,nokori:1:1.2.0,k7strong:2:29:rhrhhrhkhhkrrrhhhkrrhhhkrkrhhhrhhrhrkhhhrhrrrhhrk:w2,c7weak:0:22:hhkhhhhhhhkkkrkhrhhrhhhrkrhrhhhrhhhhhkhhkhrrhhhhh:s1";
 // ---- 1. 問題の作り方（ブラウザを使わない）----
 // 燃え広がりの決まり（ゲームとは別に書いた。data.js の答えがこれと合うかを見る）。遊びのための単純な決まりで、本物の延焼の速さではない。
 // 風の名前は吹いてくる方角（北風＝北から南へ）。風なし：上下左右／弱い風：風下と横／強い風：風下と横と、風下2マス先へ飛び火。蔵（k）と道・空き地（r）は燃えない
@@ -107,13 +107,14 @@ const SRCOK = /^https:\/\/(www\.city\.kawagoe\.saitama\.jp\/|www\.fdma\.go\.jp\/
 }
 {
   // 今日の5問・上級の組み方（3年分）
-  const bad = [], cover = new Set(); let sameAsPrev = 0, prev = "";
+  const bad = [], cover = new Set(); let sameAsPrev = 0, prev = "", prevHk = [];
   const d0 = Date.parse("2026-11-27");
   for (let i = 0; i < 365 * 3; i++) {
     const d = new Date(d0 + i * 864e5).toISOString().slice(0, 10), dl = G.dailyTags(d), hl = G.hardTags(d);
     const dk = dl.map((t) => t.split("|")[0]), hk = hl.map((t) => t.split("|")[0]);
     if (dl.length !== 5 || new Set(dk).size !== 5 || dk.map((k) => G.BY[k].lv).join() !== "0,0,1,1,2") bad.push(d + " 今日");
-    if (hl.length !== 3 || new Set(hk).size !== 3 || hk.some((k) => G.BY[k].lv !== 2) || hk.includes(dk[4])) bad.push(d + " 上級");
+    if (hl.length !== 3 || new Set(hk).size !== 3 || hk.some((k) => G.BY[k].lv !== 2) || hk.includes(dk[4]) || (d > "2026-12-24" && prevHk.some((k) => hk.includes(k)))) bad.push(d + " 上級");
+    prevHk = hk;
     if (JSON.stringify(dl) !== JSON.stringify(G.dailyTags(d))) bad.push(d + " 同じにならない");
     if (dk.join() === prev) sameAsPrev++; prev = dk.join();
     if (i < 60) [...dk, ...hk].forEach((k) => cover.add(k));
@@ -121,8 +122,8 @@ const SRCOK = /^https:\/\/(www\.city\.kawagoe\.saitama\.jp\/|www\.fdma\.go\.jp\/
   check("今日の5問（やさしい2・ふつう2・むずかしい1、種類は重ねない）と上級（むずかしい3・今日のむずかしいと別）を3年分作れる", bad.length === 0, bad.slice(0, 5).join(","));
   check("2か月のうちに25種類が全部出る・前の日と同じ組の日が少ない", cover.size === 25 && sameAsPrev < 20, `${cover.size}種類・前の日と同じ ${sameAsPrev}日`);
   // 過去の日の問題が変わらない（data.js を直したときの見張り。値は 2026-11-27 に作ったもの）
-  const snap = ["2026-11-27", "2026-11-28", "2027-01-01"].map((d) => [...G.dailyTags(d), ...G.hardTags(d)].map((t) => { const P = G.make(t); return `${P.kind}:${P.v}`; }).join(",")).join(";");
-  check("過去の日（2026-11-27・11-28・2027-01-01）の5問と上級3問が作ったときのまま（種類・言い方を足す・並べ替える・消すと変わる）", snap === PINS, snap);
+  const snap = ["2026-11-27", "2026-11-28", "2026-12-23"].map((d) => [...G.dailyTags(d), ...G.hardTags(d)].map((t) => { const P = G.make(t); return `${P.kind}:${P.v}`; }).join(",")).join(";");
+  check("過去の日（2026-11-27・11-28・12-23）の5問と上級3問が作ったときのまま（種類・言い方を足す・並べ替える・消すと変わる）", snap === PINS, snap);
 }
 
 // ---- 2. ファイルの中身 ----
