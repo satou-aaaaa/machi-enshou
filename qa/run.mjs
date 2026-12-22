@@ -80,6 +80,21 @@ const SRCOK = /^https:\/\/(www\.city\.kawagoe\.saitama\.jp\/|www\.fdma\.go\.jp\/
   check(`問題：${G.KINDS.length}種類×${N}問で、選び肢・答えは1つ・燃える家の数と2段目と風あてが決まりどおり・出典がある`, Object.keys(bad).length === 0, JSON.stringify(bad));
   const total = Object.values(seen).reduce((a, s) => a + s.size, 0), few = G.KINDS.filter((k) => seen[k.id].size < 12).map((k) => `${k.id}:${seen[k.id].size}`);
   check("問題の数：全部で300通り以上・どの種類も12通り以上（好きなだけ遊んでも同じ問題が続かない。game-dev.md F6）", total >= 300 && few.length === 0, `${total}通り ${few.join(",")}`);
+  { // 数の選び肢で、正解が大きさの真ん中ばかりにならない（「真ん中を選べば当たる」を作らない。shared-workflows scripts/game-fun.mjs と同じ測り方）
+    const numOf = (o) => { const ms = String(o).replace(/(\d),(?=\d{3})/g, "$1").match(/-?\d+(?:\.\d+)?万?/g); return ms && ms.length === 1 ? parseFloat(ms[0]) * (ms[0].endsWith("万") ? 1e4 : 1) : NaN; };
+    let n = 0, mid = 0, exp = 0; const worst = [];
+    for (const k of G.KINDS.map((x) => (x && typeof x === "object" ? x.id : x))) {
+      let kn = 0, km = 0, ke = 0;
+      for (let s = 0; s < 400; s++) {
+        let P; try { P = G.make(`${k}|mid${s}`); } catch { continue; }
+        if (!P || !P.opts || P.opts.length < 3) continue;
+        const v = P.opts.map(numOf), a = numOf(P.ans); if (v.some(isNaN) || isNaN(a) || new Set(v).size !== v.length || !v.includes(a)) continue;
+        const r = [...v].sort((x, y) => x - y).indexOf(a); kn++; ke += (v.length - 2) / v.length; if (r > 0 && r < v.length - 1) km++;
+      }
+      n += kn; mid += km; exp += ke; if (kn >= 100 && km / kn - ke / kn > 0.25) worst.push(`${k} ${km}/${kn}`);
+    }
+    check("数の選び肢：正解が大きさの真ん中にある割合が、でたらめ＋25ポイント以内（種類ごと）・＋15ポイント以内（全体）", n >= 500 && (mid - exp) / n <= 0.15 && worst.length === 0, `全体 ${mid}/${n}（でたらめなら ${Math.round(exp)}）／偏った種類 ${worst.join(",")}`);
+  }
   check("問題：種類は25（やさしい7・ふつう9・むずかしい9）", G.KINDS.length === 25 && [0, 1, 2].map((l) => G.kindsOf(l).length).join() === "7,9,9", [0, 1, 2].map((l) => G.kindsOf(l).length).join());
   { const ws = new Set(), gs = new Set(); for (const k of G.KINDS.filter((x) => x.grid)) for (let i = 0; i < 200; i++) { const P = G.make(`${k.id}|w${i}`); ws.add(`${P.wd.dir}${P.wd.s}`); gs.add(P.grp); }
     check("町の問題：風なし・4つの向き×弱い/強いが全部出る・2段目のア〜エが全部答えになる・決まりの問題は全部表にある", ws.size === 9 && gs.size === 4 && Object.keys(FACT).every((id) => G.BY[id]), [...ws].join(",")); }
