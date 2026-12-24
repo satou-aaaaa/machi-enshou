@@ -66,6 +66,7 @@
   // part:shuffle:end
   // part:pickN:begin（shared-workflows の template/parts/data/pickN.js の写し。ここでは直さない。node scripts/sync-template.mjs で写す）
   function pickN(R, a, n) { return shuffle(R, a).slice(0, n); }
+  // part:pickN:end
   // 数の選び肢のまちがいを n 個選ぶ。正解より小さいまちがいの個数を、取れる範囲で等しい確率で決める（上下を同じ数ずつにすると、正解がいつも大きさの真ん中になる）。数でない・上下が足りないときは今までどおり a の先頭から
   const numOf = (x) => { const m = String(x).replace(/(\d),(?=\d{3})/g, "$1").match(/-?\d+(?:\.\d+)?/g); return m && m.length === 1 ? parseFloat(m[0]) : NaN; };
   let rankOn = true; // 2027-01-02 より前の日の問題は、作ったときのまま（QA の PINS が見張る）
@@ -79,7 +80,6 @@
     }
     return a.slice(0, n);
   }
-  // part:pickN:end
   const MEDIA = { kazu: "どこまで燃える？", kaze: "風はどっち？", kawagoe: "川越大火と蔵", itoi: "風と大火" };
 
   // 町をつくる：家 6割・蔵 1割・空き地 3割ほど。半分ほどの町には、まっすぐな道（行か列）を1本通す
