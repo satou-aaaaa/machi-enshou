@@ -123,6 +123,13 @@ const SRCOK = /^https:\/\/(www\.city\.kawagoe\.saitama\.jp\/|www\.fdma\.go\.jp\/
   check("2か月のうちに25種類が全部出る・前の日と同じ組の日が少ない", cover.size === 25 && sameAsPrev < 20, `${cover.size}種類・前の日と同じ ${sameAsPrev}日`);
   // 過去の日の問題が変わらない（data.js を直したときの見張り。値は 2026-11-27 に作ったもの）
   const snap = ["2026-11-27", "2026-11-28", "2026-12-23"].map((d) => [...G.dailyTags(d), ...G.hardTags(d)].map((t) => { const P = G.make(t); return `${P.kind}:${P.v}`; }).join(",")).join(";");
+  // 言葉で当たらない：2027-01-02 の日から、「でも」を含む選び肢は、正解だけにならない（まちがいにも入る）。過去の日の問題は変えない
+  {
+    let all = 0, wrongWith = 0, old = 0;
+    for (let i = 0; i < 40; i++) { const P = G.make(`nokori|2027-01-05:x${i}`); all++; if (P.opts.some((o) => o.includes("でも") && o !== P.ans)) wrongWith++; }
+    for (let i = 0; i < 10; i++) { const P = G.make(`nokori|2026-12-23:x${i}`); if (P.opts.some((o) => o.includes("でも") && o !== P.ans)) old++; }
+    check("言葉で当たらない：2027-01-02 の日から、「大火でも焼け残った店蔵」の問いのまちがいの選び肢にも「でも」が入る（過去の日は変えない）", wrongWith >= all * 0.6 && old === 0, `${wrongWith}/${all}・過去の日 ${old}`);
+  }
   check("過去の日（2026-11-27・11-28・12-23）の5問と上級3問が作ったときのまま（種類・言い方を足す・並べ替える・消すと変わる）", snap === PINS, snap);
 }
 
